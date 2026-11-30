@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ER Diagram — AI Dataset &amp; Model Training Tracker (MySQL 8.0)</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --panel: #f9fafb;
+      --accent: #1d4ed8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 24px 48px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+
+    header .eyebrow {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      font-size: 0.9rem;
+    }
+
+    .legend-item strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .legend-item span {
+      color: var(--muted);
+    }
+
+    .diagram-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      background: #ffffff;
+    }
+
+    footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    @media print {
+      body {
+        padding: 0;
+      }
+      .diagram-card {
+        border: none;
+        box-shadow: none;
+        padding: 8px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">University DBMS Project · Third Normal Form (3NF)</div>
+      <h1>AI Dataset &amp; Model Training Tracker — Entity-Relationship Diagram</h1>
+      <p>
+        Database: <code>ai_tracker_db</code> (MySQL 8.0+ / InnoDB) &nbsp;|&nbsp;
+        6 Normalized Entities, Foreign Key Referential Actions &amp; Crow's-Foot Cardinalities
+      </p>
+    </header>
+
+    <section class="legend" aria-label="Diagram Legend">
+      <div class="legend-item">
+        <strong>Key Markers</strong>
+        <span><code>PK</code> = Primary Key &nbsp;|&nbsp; <code>FK</code> = Foreign Key &nbsp;|&nbsp; <code>UK</code> = Unique Key</span>
+      </div>
+      <div class="legend-item">
+        <strong>One-to-Many (<code>||--o{</code>)</strong>
+        <span>One parent record links to zero or more child records (e.g., 1 Dataset &rarr; N Data_Labels).</span>
+      </div>
+      <div class="legend-item">
+        <strong>One-to-Zero-or-One (<code>||--o|</code>)</strong>
+        <span>Each Training_Run has at most one Model_Evaluation (enforced via <code>UNIQUE(run_id)</code>).</span>
+      </div>
+      <div class="legend-item">
+        <strong>Referential Actions</strong>
+        <span><code>RESTRICT</code> blocks deleting active parents; <code>CASCADE</code> removes child labels &amp; evaluations.</span>
+      </div>
+    </section>
+
+    <main class="diagram-card">
+      <pre class="mermaid">
+erDiagram
+    Engineers ||--o{ Datasets : "creates (RESTRICT)"
+    Engineers ||--o{ Training_Runs : "executes (RESTRICT)"
+    Datasets ||--o{ Data_Labels : "contains (CASCADE)"
+    Datasets ||--o{ Training_Runs : "feeds (RESTRICT)"
+    AI_Models ||--o{ Training_Runs : "trained_in (RESTRICT)"
+    Training_Runs ||--o| Model_Evaluations : "evaluated_by (CASCADE)"
+
+    Engineers {
+        INT engineer_id PK "AUTO_INCREMENT"
+        VARCHAR(100) full_name "NOT NULL"
+        VARCHAR(120) email UK "NOT NULL, UNIQUE"
+        ENUM specialization "NOT NULL (CV, NLP, Robotics, Multimodal, RL)"
+        DATE joined_date "NOT NULL, DEFAULT CURRENT_DATE"
+    }
+
+    Datasets {
+        INT dataset_id PK "AUTO_INCREMENT"
+        VARCHAR(120) dataset_name UK "NOT NULL, UNIQUE"
+        ENUM data_type "NOT NULL (Image, Text, Audio, Video, Tabular, Sensor/LiDAR)"
+        DECIMAL size_gb "DECIMAL(8,2), NOT NULL, CHECK > 0"
+        VARCHAR(150) source_origin "NOT NULL"
+        INT created_by FK "NOT NULL -> Engineers.engineer_id"
+    }
+
+    Data_Labels {
+        INT label_id PK "AUTO_INCREMENT"
+        INT dataset_id FK "NOT NULL -> Datasets.dataset_id, UNIQUE(dataset_id, label_name)"
+        VARCHAR(80) label_name "NOT NULL, UNIQUE(dataset_id, label_name)"
+        INT sample_count "NOT NULL, CHECK >= 0"
+    }
+
+    AI_Models {
+        INT model_id PK "AUTO_INCREMENT"
+        VARCHAR(100) model_name UK "NOT NULL, UNIQUE"
+        VARCHAR(80) architecture_family "NOT NULL"
+        ENUM framework "NOT NULL (PyTorch, TensorFlow, JAX, ONNX, Scikit-Learn)"
+        DECIMAL parameters_millions "DECIMAL(10,2), NOT NULL, CHECK > 0"
+    }
+
+    Training_Runs {
+        INT run_id PK "AUTO_INCREMENT"
+        INT engineer_id FK "NOT NULL -> Engineers.engineer_id"
+        INT dataset_id FK "NOT NULL -> Datasets.dataset_id"
+        INT model_id FK "NOT NULL -> AI_Models.model_id"
+        INT epochs "NOT NULL, CHECK 1..1000"
+        DECIMAL learning_rate "DECIMAL(8,6), NOT NULL, CHECK (0, 1]"
+        INT batch_size "NOT NULL, CHECK > 0"
+        DECIMAL accuracy_percent "DECIMAL(5,2), NOT NULL, CHECK 0.00..100.00"
+        DATE run_date "NOT NULL"
+    }
+
+    Model_Evaluations {
+        INT eval_id PK "AUTO_INCREMENT"
+        INT run_id FK "NOT NULL, UNIQUE -> Training_Runs.run_id"
+        DECIMAL test_loss "DECIMAL(8,4), NOT NULL, CHECK >= 0"
+        DECIMAL f1_score "DECIMAL(5,4), NOT NULL, CHECK 0.0000..1.0000"
+        ENUM deployment_status "NOT NULL, DEFAULT Pending Review"
+        TEXT evaluator_notes "Nullable"
+    }
+      </pre>
+    </main>
+
+    <footer>
+      AI Dataset &amp; Model Training Tracker &mdash; Database Management System (DBMS) Submission Artifact
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "default",
+      securityLevel: "loose",
+      er: {
+        useMaxWidth: true,
+        layoutDirection: "TB"
+      }
+    });
+  </script>
+</body>
+</html>

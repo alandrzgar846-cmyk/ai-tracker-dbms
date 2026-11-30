@@ -1,0 +1,60 @@
+erDiagram
+    Engineers ||--o{ Datasets : "creates (RESTRICT)"
+    Engineers ||--o{ Training_Runs : "executes (RESTRICT)"
+    Datasets ||--o{ Data_Labels : "contains (CASCADE)"
+    Datasets ||--o{ Training_Runs : "feeds (RESTRICT)"
+    AI_Models ||--o{ Training_Runs : "trained_in (RESTRICT)"
+    Training_Runs ||--o| Model_Evaluations : "evaluated_by (CASCADE)"
+
+    Engineers {
+        INT engineer_id PK "AUTO_INCREMENT"
+        VARCHAR(100) full_name "NOT NULL"
+        VARCHAR(120) email UK "NOT NULL, UNIQUE"
+        ENUM specialization "NOT NULL (CV, NLP, Robotics, Multimodal, RL)"
+        DATE joined_date "NOT NULL, DEFAULT CURRENT_DATE"
+    }
+
+    Datasets {
+        INT dataset_id PK "AUTO_INCREMENT"
+        VARCHAR(120) dataset_name UK "NOT NULL, UNIQUE"
+        ENUM data_type "NOT NULL (Image, Text, Audio, Video, Tabular, Sensor/LiDAR)"
+        DECIMAL size_gb "DECIMAL(8,2), NOT NULL, CHECK > 0"
+        VARCHAR(150) source_origin "NOT NULL"
+        INT created_by FK "NOT NULL -> Engineers.engineer_id"
+    }
+
+    Data_Labels {
+        INT label_id PK "AUTO_INCREMENT"
+        INT dataset_id FK "NOT NULL -> Datasets.dataset_id, UNIQUE(dataset_id, label_name)"
+        VARCHAR(80) label_name "NOT NULL, UNIQUE(dataset_id, label_name)"
+        INT sample_count "NOT NULL, CHECK >= 0"
+    }
+
+    AI_Models {
+        INT model_id PK "AUTO_INCREMENT"
+        VARCHAR(100) model_name UK "NOT NULL, UNIQUE"
+        VARCHAR(80) architecture_family "NOT NULL"
+        ENUM framework "NOT NULL (PyTorch, TensorFlow, JAX, ONNX, Scikit-Learn)"
+        DECIMAL parameters_millions "DECIMAL(10,2), NOT NULL, CHECK > 0"
+    }
+
+    Training_Runs {
+        INT run_id PK "AUTO_INCREMENT"
+        INT engineer_id FK "NOT NULL -> Engineers.engineer_id"
+        INT dataset_id FK "NOT NULL -> Datasets.dataset_id"
+        INT model_id FK "NOT NULL -> AI_Models.model_id"
+        INT epochs "NOT NULL, CHECK 1..1000"
+        DECIMAL learning_rate "DECIMAL(8,6), NOT NULL, CHECK (0, 1]"
+        INT batch_size "NOT NULL, CHECK > 0"
+        DECIMAL accuracy_percent "DECIMAL(5,2), NOT NULL, CHECK 0.00..100.00"
+        DATE run_date "NOT NULL"
+    }
+
+    Model_Evaluations {
+        INT eval_id PK "AUTO_INCREMENT"
+        INT run_id FK "NOT NULL, UNIQUE -> Training_Runs.run_id"
+        DECIMAL test_loss "DECIMAL(8,4), NOT NULL, CHECK >= 0"
+        DECIMAL f1_score "DECIMAL(5,4), NOT NULL, CHECK 0.0000..1.0000"
+        ENUM deployment_status "NOT NULL, DEFAULT Pending Review"
+        TEXT evaluator_notes "Nullable"
+    }
